@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+preview-evidence/
+interaction-draft.json
+*.log
