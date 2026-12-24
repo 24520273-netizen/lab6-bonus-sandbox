@@ -5,6 +5,7 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY src ./src
 COPY scripts ./scripts
 COPY preview-report.json ./preview-report.json
+RUN chown -R node:node /app
 USER node
 ENV HOST=0.0.0.0
 EXPOSE 10000
