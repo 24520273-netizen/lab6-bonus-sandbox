@@ -1,0 +1,31 @@
+/* global process, console, fetch, URL, AbortSignal */
+import {readFile,writeFile} from 'node:fs/promises';
+import {GoogleGenAI} from '@google/genai';
+import {interactionRequest,reviewMarkdown,findingSchema} from '../src/reviewer.ts';
+import {reportSchema} from '../src/mcp.ts';
+import {z} from 'zod';
+const required=['GITHUB_TOKEN','GITHUB_REPOSITORY','REVIEW_PR','REVIEW_SHA','REVIEW_RUN_ID','PUBLIC_MCP_URL','MCP_REVIEW_TOKEN','MCP_REPORT_WRITE_TOKEN','GEMINI_API_KEY','GEMINI_MODEL'];
+if(required.some(k=>!process.env[k])) throw Error('Trusted review configuration incomplete');
+const report=reportSchema.parse(JSON.parse(await readFile('preview-evidence/preview-report.json','utf8')));
+if(report.commitSha!==process.env.REVIEW_SHA||report.runId!==process.env.REVIEW_RUN_ID)throw Error('Preview provenance mismatch');
+const url=new URL(process.env.PUBLIC_MCP_URL);const headers={Origin:url.origin,Authorization:`Bearer ${process.env.MCP_REPORT_WRITE_TOKEN}`,'Content-Type':'application/json'};
+const upload=await fetch(new URL('/report',url),{method:'POST',headers,body:JSON.stringify(report),signal:AbortSignal.timeout(30000)});
+if(!upload.ok)throw Error('Report upload failed');
+const native=new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY});
+const body=interactionRequest(process.env.GEMINI_MODEL,url.href);
+const interaction=await native.interactions.create({...body,input:`${body.input}\nExpected report commit: ${report.commitSha}; run: ${report.runId}.`,tools:body.tools.map(t=>({...t,headers:{...t.headers,Authorization:`Bearer ${process.env.MCP_REVIEW_TOKEN}`}}))},{timeout:60000,maxRetries:0});
+// Reject a response without a remote MCP call and matching report provenance.
+const serialized=JSON.stringify(interaction);
+if(!serialized.includes('mcp_server_tool_call')||!serialized.includes(report.commitSha))throw Error('Live remote tool execution not established');
+const text=(interaction.outputs??interaction.steps??[]).flatMap(s=>s.type==='text'?[s.text]:[]).join('\n').replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
+const findings=z.array(findingSchema).max(100).parse(JSON.parse(text));
+const markdown=reviewMarkdown(findings)+`\n\nSource: ${report.commitSha} · CI run ${report.runId}.\n`;
+await writeFile('review.md',markdown);
+const ghHeaders={Authorization:`Bearer ${process.env.GITHUB_TOKEN}`,Accept:'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'};
+const endpoint=`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/pulls/${process.env.REVIEW_PR}`;
+const prResponse=await fetch(endpoint,{headers:ghHeaders});if(!prResponse.ok)throw Error('PR lookup failed');const pr=await prResponse.json();
+if(pr.head.sha!==report.commitSha||pr.head.repo.full_name!==process.env.GITHUB_REPOSITORY)throw Error('PR changed or fork isolation guard rejected review');
+const published=await fetch(endpoint+'/reviews',{method:'POST',headers:ghHeaders,body:JSON.stringify({commit_id:report.commitSha,event:'COMMENT',body:markdown})});
+if(!published.ok)throw Error('Review publication failed');const review=await published.json();
+await writeFile('review-result.json',JSON.stringify({recordedAt:new Date().toISOString(),status:'PASS',model:'live Gemini Interactions HTTP MCP',reportSha:report.commitSha,runId:report.runId,reviewUrl:review.html_url,mergePerformed:false},null,2));
+console.log('Published review to authorized sandbox PR; no merge performed.');

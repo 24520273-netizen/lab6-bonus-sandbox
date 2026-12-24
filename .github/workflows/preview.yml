@@ -1,0 +1,28 @@
+name: Bonus isolated PR preview
+on:
+  pull_request:
+
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.21.0', cache: npm}
+      # No repository secrets or production credentials in fork code execution.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: docker build -f Dockerfile.preview -t bonus-preview .
+      - run: docker run -d --rm -p 127.0.0.1:5186:5186 --name bonus-preview bonus-preview
+      - run: npx playwright install --with-deps chromium
+      - run: for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5186 && break; sleep 1; done
+      - run: node scripts/preview-audit.mjs
+      - uses: actions/upload-artifact@v4
+        with: {name: bonus-preview-evidence, path: preview-evidence, retention-days: 7}
+      - if: always()
+        run: docker stop bonus-preview || true

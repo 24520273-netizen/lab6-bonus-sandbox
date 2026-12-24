@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id
+  roles UserRole[]
+  audits ModerationAudit[]
+  @@map("users")
+}
+model Role {
+  id String @id
+  users UserRole[]
+  @@map("roles")
+}
+model UserRole {
+  userId String @map("user_id")
+  roleId String @map("role_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+model ModerationAudit {
+  id String @id
+  actorId String @map("actor_id")
+  targetId String @map("target_id")
+  action String
+  actionTimestamp DateTime @default(now()) @map("action_timestamp")
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([actorId])
+  @@index([targetId, actionTimestamp])
+  @@map("moderation_audit")
+}
