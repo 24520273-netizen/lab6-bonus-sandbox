@@ -17,7 +17,7 @@ const interaction=await native.interactions.create({...body,input:`${body.input}
 // Reject a response without a remote MCP call and matching report provenance.
 const serialized=JSON.stringify(interaction);
 if(!serialized.includes('mcp_server_tool_call')||!serialized.includes(report.commitSha))throw Error('Live remote tool execution not established');
-const text=(interaction.outputs??interaction.steps??[]).flatMap(s=>s.type==='text'?[s.text]:[]).join('\n').replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
+const text=(interaction.output_text??(interaction.steps??[]).filter(s=>s.type==='model_output').flatMap(s=>(s.content??[]).filter(c=>c.type==='text').map(c=>c.text)).join('\n')).replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
 const findings=z.array(findingSchema).max(100).parse(JSON.parse(text));
 const markdown=reviewMarkdown(findings)+`\n\nSource: ${report.commitSha} · CI run ${report.runId}.\n`;
 await writeFile('review.md',markdown);

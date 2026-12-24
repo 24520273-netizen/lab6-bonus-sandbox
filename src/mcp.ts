@@ -22,6 +22,13 @@ export function reviewServer(options: { origins: string[]; reportPath: string; t
   });
   const nodeHandler = toNodeHandler(handler);
   const server = createServer(async (req, res) => {
+    // Log only protocol metadata; never headers, tokens, request payloads or report text.
+    if (req.url === '/mcp') res.once('finish', () => console.error(JSON.stringify({
+      event:'mcp_transport',status:res.statusCode,verb:req.method,
+      originAllowed:!!req.headers.origin&&options.origins.includes(req.headers.origin),
+      version:req.headers['mcp-protocol-version']??'missing',
+      mcpMethod:req.headers['mcp-method']??'missing'
+    })));
     if(req.url==='/health'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json'}).end('{"status":"ok","tools":"read-only"}');return;}
     if (req.url !== '/mcp' && req.url !== '/report') { res.writeHead(404).end(); return; }
     if (!req.headers.origin || !options.origins.includes(req.headers.origin)) { res.writeHead(403).end(); return; }
