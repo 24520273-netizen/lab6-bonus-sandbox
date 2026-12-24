@@ -1,0 +1,75 @@
+{
+  "name": "lab6-bonus-sandbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "test": "vitest run --config vitest.config.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "dev": "vite --host 127.0.0.1 --port 5186",
+    "start": "tsx scripts/mcp-entry.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "cloudinary": "2.11.0",
+    "cors": "2.8.6",
+    "dotenv": "16.6.1",
+    "express": "5.3.0",
+    "firebase-admin": "14.7.0",
+    "mongoose": "8.24.15",
+    "pusher": "5.3.4",
+    "zod": "4.6.7",
+    "@sentry/react": "11.29.0",
+    "firebase": "13.5.1",
+    "pusher-js": "8.6.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.7",
+    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@playwright/mcp": "0.0.87",
+    "@ai-sdk/google": "4.0.139",
+    "@google/genai": "3.9.0",
+    "ai": "7.1.5",
+    "playwright": "1.66.0",
+    "typescript": "5.9.3",
+    "@prisma/client": "6.19.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.66.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/cors": "2.8.19",
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/supertest": "6.0.3",
+    "@vitejs/plugin-react": "4.7.0",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "globals": "17.15.0",
+    "jsdom": "31.3.0",
+    "supertest": "7.3.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "6.4.6",
+    "vitest": "5.1.2",
+    "prisma": "6.19.1"
+  },
+  "overrides": {
+    "mongoose@8.24.15": {
+      "mongodb": "6.22.0"
+    }
+  }
+}

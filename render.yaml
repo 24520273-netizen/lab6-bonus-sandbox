@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: lab6-bonus-mcp
+    runtime: docker
+    plan: free
+    autoDeployTrigger: off
+    healthCheckPath: /health
+    envVars:
+      - key: MCP_ORIGINS
+        sync: false
+      - key: MCP_REVIEW_TOKEN
+        generateValue: true
+      - key: MCP_REPORT
+        value: preview-report.json

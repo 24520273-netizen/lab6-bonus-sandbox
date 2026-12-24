@@ -1,0 +1,51 @@
+name: Bonus trusted automatic review
+on:
+  workflow_run:
+    workflows: ['Bonus isolated PR preview']
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+jobs:
+  review:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository
+    environment: bonus-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Trusted default branch only. Never checkout or execute PR source in this job.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.21.0', cache: npm}
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: bonus-preview-evidence
+          path: preview-evidence
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - name: Read-only model review and scoped PR comment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REVIEW_PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+          REVIEW_SHA: ${{ github.event.workflow_run.head_sha }}
+          REVIEW_RUN_ID: ${{ github.event.workflow_run.id }}
+          PUBLIC_MCP_URL: ${{ vars.BONUS_MCP_URL }}
+          MCP_REVIEW_TOKEN: ${{ secrets.BONUS_MCP_REVIEW_TOKEN }}
+          MCP_REPORT_WRITE_TOKEN: ${{ secrets.BONUS_MCP_REPORT_WRITE_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.BONUS_GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.BONUS_GEMINI_MODEL }}
+        run: npx tsx scripts/review-ci.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bonus-review-result
+          path: |
+            review.md
+            review-result.json
+          retention-days: 7

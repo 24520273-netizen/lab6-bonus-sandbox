@@ -1,0 +1,7 @@
+[
+  {
+    "area": "provenance",
+    "severity": "warning",
+    "finding": "Preview report not loaded yet. This placeholder is an explicit blocker, not a passing audit."
+  }
+]
